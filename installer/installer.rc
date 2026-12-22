@@ -1,0 +1,31 @@
+#include <windows.h>
+
+1 ICON "../app.ico"
+1 RT_MANIFEST "../app.manifest"
+201 RCDATA "../dist/LiteSnapRec.exe"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     2,0,0,0
+PRODUCTVERSION  2,0,0,0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404B0"
+        BEGIN
+            VALUE "CompanyName",      "LiteSnapRec Open Source"
+            VALUE "FileDescription",  "轻录屏 LiteSnapRec v2.0 官方安装程序"
+            VALUE "FileVersion",      "2.0.0"
+            VALUE "InternalName",     "LiteSnapRecSetup"
+            VALUE "LegalCopyright",   "MIT License (c) 2026 oopvo"
+            VALUE "OriginalFilename", "LiteSnapRec-v2.0.0-Setup.exe"
+            VALUE "ProductName",      "轻录屏 LiteSnapRec 安装向导"
+            VALUE "ProductVersion",   "2.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0804, 1200
+    END
+END

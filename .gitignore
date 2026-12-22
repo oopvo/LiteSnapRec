@@ -1,0 +1,6 @@
+*.o
+*.exe
+*.mp4
+*.zip
+*.ini
+dist/
