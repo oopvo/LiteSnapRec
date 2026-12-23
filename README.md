@@ -1,23 +1,32 @@
 # 轻录屏 LiteSnapRec
 
 <p align="center">
-  <strong>极简 · 超低内存 (~1-2 MB) · 原生 Win32 + Media Foundation 硬件加速区域录屏工具</strong>
+  <strong>极简 · 超低内存 (~0.68 MB) · 原生 Win32 + Media Foundation 硬件加速区域录屏工具</strong>
 </p>
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/oopvo/LiteSnapRec?style=flat-square&color=ef4444&label=下载最新版" alt="Release"></a>
+  <a href="./docs/LiteSnapRec-Promo.mp4"><img src="https://img.shields.io/badge/宣传视频-1080p%20有声完整版-38bdf8?style=flat-square" alt="Promo Video"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0ea5e9?style=flat-square" alt="Platform">
-  <img src="https://img.shields.io/badge/Memory-~1--2%20MB%20RAM-10b981?style=flat-square" alt="RAM">
+  <img src="https://img.shields.io/badge/Memory-~0.68%20MB%20RAM-10b981?style=flat-square" alt="RAM">
   <img src="https://img.shields.io/badge/License-MIT-64748b?style=flat-square" alt="License">
+</p>
+
+<p align="center">
+  <a href="./docs/LiteSnapRec-Promo.mp4">
+    <img src="./docs/promo-preview.gif" width="820" alt="轻录屏 LiteSnapRec 宣传片预览（点击观看 1080p 有声完整版）">
+  </a>
+  <br>
+  <sub>🎬 <strong><a href="./docs/LiteSnapRec-Promo.mp4">点击在线播放 1080p 有声宣传片</a></strong> &nbsp;|&nbsp; <a href="../../releases/download/v2.0.0/LiteSnapRec-Promo.mp4">直接下载 MP4 原片</a></sub>
 </p>
 
 ---
 
-**轻录屏 (LiteSnapRec)** 是一款专为 Windows 10 / 11 打造的超轻量级桌面区域录屏软件。完全基于原生 C++17、Win32 API、GDI+、WASAPI 与 Windows Media Foundation H.264/AAC 硬件编码构建——**不依赖 Electron、不捆绑数十 MB 的 FFmpeg、零后台常驻服务**，单文件仅约 `1 MB`，待机物理内存占用低至 **`1~2 MB`**。
+**轻录屏 (LiteSnapRec)** 是一款专为 Windows 10 / 11 打造的超轻量级桌面区域录屏软件。完全基于原生 C++17、Win32 API、GDI+、WASAPI 与 Windows Media Foundation H.264/AAC 硬件编码构建——**不依赖 Electron、不捆绑数十 MB 的 FFmpeg、零后台常驻服务**，单文件仅约 `1 MB`，待机物理内存占用低至 **`0.68 MB ~ 2 MB`**。
 
 ## 核心亮点
 
-- **极低系统占用**：纯 C++ 原生编译，待机内存仅 `1~2 MB`，录制时直接调用显卡硬件 H.264 编码器，老旧轻薄本也毫无卡顿。
+- **极低系统占用**：纯 C++ 原生编译，待机工作集内存仅约 `0.68 MB`，录制时直接调用显卡硬件 H.264 编码器，老旧轻薄本也毫无卡顿。
 - **智能选区（窗口吸附 + 4x 像素放大镜）**：
   - 鼠标悬停自动识别桌面窗口并高亮吸附，**单击即可精准锁定单个窗口**；
   - 按住左键拖动即可自由框选任意区域，自带 **4 倍像素级放大镜与实时坐标尺寸提示**；
@@ -57,4 +66,4 @@ build.bat
 
 ## 开源协议
 
-本项目基于 [MIT License](./LICENSE) 开源。
+本项目基于 [MIT License](./LICENSE) 开源（宣传视频音频授权说明见 [docs/VIDEO-CREDITS.md](./docs/VIDEO-CREDITS.md)）。
