@@ -16,7 +16,7 @@
     <img src="./docs/promo-preview.gif" width="820" alt="轻录屏 LiteSnapRec 宣传演示">
   </a>
   <br>
-  <sub>🎬 <a href="./docs/LiteSnapRec-Promo.mp4">点击在线观看 1080p 有声宣传片</a></sub>
+
 </p>
 
 ---
