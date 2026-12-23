@@ -108,6 +108,7 @@ enum MenuCmdId {
     IDM_TOGGLE_AUTOCOPY,
     IDM_TOGGLE_AUTOHIDE,
     IDM_TOGGLE_HIGHBITRATE,
+    IDM_TOGGLE_LANG,
     IDM_RESELECT,
     IDM_START_STOP,
     IDM_SHOW_BAR,
@@ -147,6 +148,12 @@ static std::atomic<bool> g_highBitrate{false};
 static bool g_autoCopyClip = true;
 static bool g_autoHideBar  = false;
 static bool g_trayAdded    = false;
+static bool g_isEnglish    = false;
+static int  g_langPref     = -1; // -1 = auto OS language, 0 = zh-CN, 1 = en
+
+static inline const wchar_t* TR(const wchar_t* zh, const wchar_t* en) {
+    return g_isEnglish ? en : zh;
+}
 
 static bool g_hasRegion = false;
 static bool g_autoStartAfterSelect = false;
@@ -261,13 +268,19 @@ static std::wstring EnsureOutputDirectory() {
         size_t pos = exePath.find_last_of(L"\\/");
         baseDir = (pos != std::wstring::npos) ? exePath.substr(0, pos) : L".";
     }
-    g_outputDir = baseDir + L"\\录屏文件";
+    g_outputDir = baseDir + (g_isEnglish ? L"\\Recordings" : L"\\录屏文件");
     CreateDirectoryW(g_outputDir.c_str(), nullptr);
     return g_outputDir;
 }
 
 static void LoadSettings() {
     std::wstring ini = GetConfigFilePath();
+    bool osIsChinese = (PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_CHINESE);
+    g_langPref = GetPrivateProfileIntW(L"Recorder", L"Language", -1, ini.c_str());
+    if (g_langPref == 0) g_isEnglish = false;
+    else if (g_langPref == 1) g_isEnglish = true;
+    else g_isEnglish = !osIsChinese;
+
     int fps = GetPrivateProfileIntW(L"Recorder", L"FPS", 30, ini.c_str());
     if (fps != 24 && fps != 30 && fps != 60) fps = 30;
     g_fps.store(fps);
@@ -296,6 +309,7 @@ static void SaveSettings() {
         std::swprintf(buf, 32, L"%d", val);
         WritePrivateProfileStringW(L"Recorder", key, buf, ini.c_str());
     };
+    writeInt(L"Language", g_langPref);
     writeInt(L"FPS", g_fps.load());
     writeInt(L"AudioMode", g_audioMode.load());
     writeInt(L"DrawCursor", g_drawCursor.load() ? 1 : 0);
@@ -310,7 +324,7 @@ static std::wstring MakeNewOutputFilePath() {
     SYSTEMTIME st;
     GetLocalTime(&st);
     wchar_t name[128];
-    std::swprintf(name, 128, L"\\录屏_%04d%02d%02d_%02d%02d%02d.mp4",
+    std::swprintf(name, 128, g_isEnglish ? L"\\Rec_%04d%02d%02d_%02d%02d%02d.mp4" : L"\\录屏_%04d%02d%02d_%02d%02d%02d.mp4",
                   st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
     return dir + name;
 }
@@ -357,11 +371,11 @@ static void UpdateTrayTooltip() {
     nid.uFlags = NIF_TIP;
     int st = g_state.load();
     if (st == STATE_RECORDING) {
-        std::wcsncpy(nid.szTip, L"轻录屏 - 正在录制 (单击或按 F9 结束)", 127);
+        std::wcsncpy(nid.szTip, TR(L"轻录屏 - 正在录制 (单击或按 F9 结束)", L"LiteSnapRec - Recording (Click or F9 to Stop)"), 127);
     } else if (st == STATE_PAUSED) {
-        std::wcsncpy(nid.szTip, L"轻录屏 - 已暂停 (按 F10 继续 / F9 结束)", 127);
+        std::wcsncpy(nid.szTip, TR(L"轻录屏 - 已暂停 (按 F10 继续 / F9 结束)", L"LiteSnapRec - Paused (F10 Resume / F9 Stop)"), 127);
     } else {
-        std::wcsncpy(nid.szTip, L"轻录屏 - 极简区域录屏 (F8 框选 / F9 录制)", 127);
+        std::wcsncpy(nid.szTip, TR(L"轻录屏 - 极简区域录屏 (F8 框选 / F9 录制)", L"LiteSnapRec - Region Recorder (F8 Select / F9 Rec)"), 127);
     }
     Shell_NotifyIconW(NIM_MODIFY, &nid);
 }
@@ -374,7 +388,7 @@ static void InitTrayIcon(HWND hwnd) {
     nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     nid.uCallbackMessage = WM_APP_TRAYICON;
     nid.hIcon = g_hAppIcon ? g_hAppIcon : LoadIconW(nullptr, IDI_APPLICATION);
-    std::wcsncpy(nid.szTip, L"轻录屏 - 极简区域录屏 (F8 框选 / F9 录制)", 127);
+    std::wcsncpy(nid.szTip, TR(L"轻录屏 - 极简区域录屏 (F8 框选 / F9 录制)", L"LiteSnapRec - Region Recorder (F8 Select / F9 Rec)"), 127);
     g_trayAdded = (Shell_NotifyIconW(NIM_ADD, &nid) == TRUE);
 }
 
@@ -1084,7 +1098,7 @@ static void ChooseOutputDirectory(HWND hwndOwner) {
         if (SUCCEEDED(pDlg->GetOptions(&opts))) {
             pDlg->SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
         }
-        pDlg->SetTitle(L"选择录屏视频保存文件夹");
+        pDlg->SetTitle(TR(L"选择录屏视频保存文件夹", L"Select Output Folder for Recordings"));
         if (SUCCEEDED(pDlg->Show(hwndOwner))) {
             IShellItem* pItem = nullptr;
             if (SUCCEEDED(pDlg->GetResult(&pItem)) && pItem) {
@@ -1093,7 +1107,7 @@ static void ChooseOutputDirectory(HWND hwndOwner) {
                     g_outputDir = pszPath;
                     CreateDirectoryW(g_outputDir.c_str(), nullptr);
                     SaveSettings();
-                    g_statusNotice = L"✓ 保存目录已更新";
+                    g_statusNotice = TR(L"✓ 保存目录已更新", L"✓ Folder Updated");
                     g_noticeExpireTick = GetTickCount64() + 4000;
                     InvalidateRect(g_hwndMain, nullptr, FALSE);
                     CoTaskMemFree(pszPath);
@@ -1284,7 +1298,7 @@ static void DrawSelectorLoupe(HDC memDC, UINT dpi, int cw, int ch, int curLocalX
                       targetScreenRect.right - targetScreenRect.left,
                       targetScreenRect.bottom - targetScreenRect.top);
     } else {
-        std::wcsncpy(line2, L"拖动框选 / 单击窗口", 47);
+        std::wcsncpy(line2, TR(L"拖动框选 / 单击窗口", L"Drag or Click Window"), 47);
     }
 
     RECT r1 = {lx + 4, ly + loupeSize + 3, lx + loupeSize - 4, ly + loupeSize + infoH / 2 + 1};
@@ -1448,9 +1462,12 @@ static LRESULT CALLBACK SelectorWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 
             wchar_t dimBuf[128];
             if (!g_selDragging) {
-                std::swprintf(dimBuf, 128, L"窗口吸附 %d × %d  (单击选中 / 拖动自由框选)", rw, rh);
+                std::swprintf(dimBuf, 128,
+                              TR(L"窗口吸附 %d × %d  (单击选中 / 拖动自由框选)",
+                                 L"Window Snap %d × %d  (Click to lock / Drag custom)"),
+                              rw, rh);
             } else if (rw < 64 || rh < 64) {
-                std::swprintf(dimBuf, 128, L"%d × %d  (最小 64×64)", rw, rh);
+                std::swprintf(dimBuf, 128, TR(L"%d × %d  (最小 64×64)", L"%d × %d  (Min 64×64)"), rw, rh);
             } else {
                 std::swprintf(dimBuf, 128, L"%d × %d px", rw, rh);
             }
@@ -1472,7 +1489,9 @@ static LRESULT CALLBACK SelectorWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
         }
 
         if (!g_selDragging) {
-            const wchar_t* tip = L"单击直接选中高亮窗口  ·  按住拖动自由框选  ·  空格键全屏  ·  右键/ESC 取消";
+            const wchar_t* tip = TR(
+                L"单击直接选中高亮窗口  ·  按住拖动自由框选  ·  空格键全屏  ·  右键/ESC 取消",
+                L"Click to snap window  ·  Drag for custom region  ·  Space for fullscreen  ·  Right-click/ESC to cancel");
             SIZE sz = {};
             GetTextExtentPoint32W(memDC, tip, static_cast<int>(std::wcslen(tip)), &sz);
             int padX = Scale(18, dpi), padY = Scale(9, dpi);
@@ -1609,7 +1628,7 @@ static void LayoutToolbarButtons(HWND hwnd) {
         g_buttons[g_buttonCount++] = {id, {x1, top, x2, bot}};
     };
 
-    int x = Scale(78, dpi);
+    int x = Scale(g_isEnglish ? 88 : 78, dpi);
 
     int wSelect = Scale(68, dpi);
     addBtn(BTN_SELECT, x, x + wSelect);
@@ -1704,8 +1723,8 @@ static void PaintToolbar(HWND hwnd, HDC hdc) {
     SetBkMode(memDC, TRANSPARENT);
     HGDIOBJ oldFont = SelectObject(memDC, fontBrand);
     SetTextColor(memDC, RGB(241, 245, 249));
-    RECT rcBrand = {Scale(26, dpi), 0, Scale(76, dpi), ch};
-    DrawTextW(memDC, L"轻录屏", -1, &rcBrand, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    RECT rcBrand = {Scale(26, dpi), 0, Scale(g_isEnglish ? 86 : 76, dpi), ch};
+    DrawTextW(memDC, TR(L"轻录屏", L"LiteSnap"), -1, &rcBrand, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 
     SelectObject(memDC, fontBtn);
     float rad = static_cast<float>(Scale(8, dpi));
@@ -1727,7 +1746,7 @@ static void PaintToolbar(HWND hwnd, HDC hdc) {
                 int ss = static_cast<int>(sec % 60);
                 wchar_t tbuf[64];
                 if (st == STATE_PAUSED) {
-                    std::swprintf(tbuf, 64, L"暂停 %02d:%02d", mm, ss);
+                    std::swprintf(tbuf, 64, TR(L"暂停 %02d:%02d", L"Paused %02d:%02d"), mm, ss);
                     statusCol = RGB(251, 191, 36);
                 } else {
                     int rw = g_captureRect.right - g_captureRect.left;
@@ -1747,7 +1766,7 @@ static void PaintToolbar(HWND hwnd, HDC hdc) {
                 statusText = dbuf;
                 statusCol = RGB(203, 213, 225);
             } else {
-                statusText = L"未选区 (F8/F9)";
+                statusText = TR(L"未选区 (F8/F9)", L"Select (F8/F9)");
                 statusCol = RGB(120, 132, 152);
             }
 
@@ -1765,7 +1784,7 @@ static void PaintToolbar(HWND hwnd, HDC hdc) {
 
         switch (id) {
         case BTN_SELECT:
-            label = g_hasRegion ? L"重选" : L"框选";
+            label = g_hasRegion ? TR(L"重选", L"Resel") : TR(L"框选", L"Select");
             if (isBusy) {
                 fill = Gdiplus::Color(255, 26, 29, 40);
                 border = Gdiplus::Color(255, 38, 43, 56);
@@ -1778,12 +1797,12 @@ static void PaintToolbar(HWND hwnd, HDC hdc) {
 
         case BTN_RECORD:
             if (isBusy) {
-                label = L"■ 结束";
+                label = TR(L"■ 结束", L"■ Stop");
                 fill = hov ? Gdiplus::Color(255, 225, 40, 48) : Gdiplus::Color(255, 196, 34, 42);
                 border = Gdiplus::Color(255, 248, 113, 113);
                 textCol = RGB(255, 255, 255);
             } else {
-                label = L"● 录制";
+                label = TR(L"● 录制", L"● Rec");
                 fill = hov ? Gdiplus::Color(255, 239, 68, 68) : Gdiplus::Color(255, 216, 48, 56);
                 border = Gdiplus::Color(255, 248, 113, 113);
                 textCol = RGB(255, 255, 255);
@@ -1791,7 +1810,7 @@ static void PaintToolbar(HWND hwnd, HDC hdc) {
             break;
 
         case BTN_PAUSE:
-            label = (st == STATE_PAUSED) ? L"▶ 继续" : L"❚❚ 暂停";
+            label = (st == STATE_PAUSED) ? TR(L"▶ 继续", L"▶ Cont") : TR(L"❚❚ 暂停", L"❚❚ Pause");
             if (st == STATE_PAUSED) {
                 fill = hov ? Gdiplus::Color(255, 217, 119, 6) : Gdiplus::Color(255, 180, 95, 8);
                 border = Gdiplus::Color(255, 251, 191, 36);
@@ -1803,7 +1822,7 @@ static void PaintToolbar(HWND hwnd, HDC hdc) {
 
         case BTN_FPS: {
             wchar_t fbuf[16];
-            std::swprintf(fbuf, 16, L"%d帧", g_fps.load());
+            std::swprintf(fbuf, 16, TR(L"%d帧", L"%dfps"), g_fps.load());
             label = fbuf;
             if (isBusy) {
                 textCol = RGB(100, 110, 128);
@@ -1815,7 +1834,9 @@ static void PaintToolbar(HWND hwnd, HDC hdc) {
 
         case BTN_AUDIO: {
             int am = g_audioMode.load();
-            label = (am == AUDIO_SYSTEM) ? L"音:系统" : (am == AUDIO_MIC) ? L"音:麦克" : L"音:静音";
+            label = (am == AUDIO_SYSTEM) ? TR(L"音:系统", L"Aud:Sys")
+                  : (am == AUDIO_MIC)    ? TR(L"音:麦克", L"Aud:Mic")
+                                         : TR(L"音:静音", L"Aud:Off");
             if (isBusy) {
                 textCol = RGB(100, 110, 128);
             } else {
@@ -1831,7 +1852,7 @@ static void PaintToolbar(HWND hwnd, HDC hdc) {
         }
 
         case BTN_CURSOR:
-            label = g_drawCursor.load() ? L"光标:开" : L"光标:关";
+            label = g_drawCursor.load() ? TR(L"光标:开", L"Cur:On") : TR(L"光标:关", L"Cur:Off");
             if (g_drawCursor.load()) {
                 border = hov ? Gdiplus::Color(255, 56, 189, 248) : Gdiplus::Color(255, 44, 96, 134);
                 textCol = RGB(186, 230, 253);
@@ -1842,7 +1863,7 @@ static void PaintToolbar(HWND hwnd, HDC hdc) {
             break;
 
         case BTN_FOLDER:
-            label = L"目录";
+            label = TR(L"目录", L"Open");
             if (hov) fill = Gdiplus::Color(255, 48, 55, 75);
             break;
 
@@ -1897,29 +1918,35 @@ static void ShowAppContextMenu(HWND hwnd) {
     }
 
     if (!IsWindowVisible(g_hwndMain)) {
-        AppendMenuW(hMenu, MF_STRING, IDM_SHOW_BAR, L"显示主悬浮条");
+        AppendMenuW(hMenu, MF_STRING, IDM_SHOW_BAR, TR(L"显示主悬浮条", L"Show Floating Toolbar"));
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
     }
 
-    AppendMenuW(hMenu, MF_STRING, IDM_START_STOP, isBusy ? L"结束并保存录屏\tF9" : L"开始区域录屏\tF9");
-    AppendMenuW(hMenu, MF_STRING | (isBusy ? MF_GRAYED : 0), IDM_RESELECT, L"框选 / 重选区域\tF8");
+    AppendMenuW(hMenu, MF_STRING, IDM_START_STOP,
+                isBusy ? TR(L"结束并保存录屏\tF9", L"Stop & Save Recording\tF9")
+                       : TR(L"开始区域录屏\tF9", L"Start Recording\tF9"));
+    AppendMenuW(hMenu, MF_STRING | (isBusy ? MF_GRAYED : 0), IDM_RESELECT,
+                TR(L"框选 / 重选区域\tF8", L"Select / Reselect Region\tF8"));
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
 
     AppendMenuW(hMenu, MF_STRING | (hasFile ? 0 : MF_GRAYED), IDM_COPY_LAST,
-                L"复制最新视频 (可 Ctrl+V 粘贴到微信/QQ)");
-    AppendMenuW(hMenu, MF_STRING, IDM_OPEN_DIR, L"打开录屏保存目录");
-    AppendMenuW(hMenu, MF_STRING | (isBusy ? MF_GRAYED : 0), IDM_CHANGE_DIR, L"更改保存目录...");
+                TR(L"复制最新视频 (可 Ctrl+V 粘贴到微信/QQ)", L"Copy Latest MP4 to Clipboard (Ctrl+V anywhere)"));
+    AppendMenuW(hMenu, MF_STRING, IDM_OPEN_DIR, TR(L"打开录屏保存目录", L"Open Recordings Folder"));
+    AppendMenuW(hMenu, MF_STRING | (isBusy ? MF_GRAYED : 0), IDM_CHANGE_DIR,
+                TR(L"更改保存目录...", L"Change Output Folder..."));
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
 
     AppendMenuW(hMenu, MF_STRING | (g_autoCopyClip ? MF_CHECKED : 0),
-                IDM_TOGGLE_AUTOCOPY, L"录制完成自动复制视频到剪贴板");
+                IDM_TOGGLE_AUTOCOPY, TR(L"录制完成自动复制视频到剪贴板", L"Auto-Copy MP4 to Clipboard on Stop"));
     AppendMenuW(hMenu, MF_STRING | (g_autoHideBar ? MF_CHECKED : 0),
-                IDM_TOGGLE_AUTOHIDE, L"录制时自动隐藏悬浮条到托盘");
+                IDM_TOGGLE_AUTOHIDE, TR(L"录制时自动隐藏悬浮条到托盘", L"Auto-Hide Toolbar to Tray While Recording"));
     AppendMenuW(hMenu, MF_STRING | (g_highBitrate.load() ? MF_CHECKED : 0) | (isBusy ? MF_GRAYED : 0),
-                IDM_TOGGLE_HIGHBITRATE, L"超清高码率模式 (更锐利文字细节)");
+                IDM_TOGGLE_HIGHBITRATE, TR(L"超清高码率模式 (更锐利文字细节)", L"High-Bitrate Crisp Mode"));
+    AppendMenuW(hMenu, MF_STRING, IDM_TOGGLE_LANG,
+                TR(L"Language: Switch to English", L"语言 (Language): 切换至简体中文"));
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
 
-    AppendMenuW(hMenu, MF_STRING, IDM_EXIT_APP, L"退出 轻录屏");
+    AppendMenuW(hMenu, MF_STRING, IDM_EXIT_APP, TR(L"退出 轻录屏", L"Quit LiteSnapRec"));
 
     POINT pt;
     GetCursorPos(&pt);
@@ -2088,7 +2115,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 latest = g_lastSavedFile;
             }
             if (CopyFileToClipboard(hwnd, latest)) {
-                g_statusNotice = L"✓ 已复制视频 (可 Ctrl+V)";
+                g_statusNotice = TR(L"✓ 已复制视频 (可 Ctrl+V)", L"✓ Copied MP4 (Ctrl+V)");
                 g_noticeExpireTick = GetTickCount64() + 5000;
                 InvalidateRect(hwnd, nullptr, FALSE);
             }
@@ -2111,6 +2138,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case IDM_TOGGLE_HIGHBITRATE:
             g_highBitrate.store(!g_highBitrate.load());
             SaveSettings();
+            break;
+        case IDM_TOGGLE_LANG:
+            g_isEnglish = !g_isEnglish;
+            g_langPref = g_isEnglish ? 1 : 0;
+            SaveSettings();
+            SetWindowTextW(hwnd, TR(L"轻录屏", L"LiteSnapRec"));
+            UpdateTrayTooltip();
+            InvalidateRect(hwnd, nullptr, FALSE);
             break;
         case IDM_EXIT_APP:
             DestroyWindow(hwnd);
@@ -2193,7 +2228,9 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             copied = CopyFileToClipboard(hwnd, latest);
         }
 
-        g_statusNotice = copied ? L"✓ 已保存并复制 (点此查看)" : L"✓ 已保存 (点击查看)";
+        g_statusNotice = copied
+            ? TR(L"✓ 已保存并复制 (点此查看)", L"✓ Saved & Copied (Click)")
+            : TR(L"✓ 已保存 (点击查看)", L"✓ Saved (Click to Open)");
         g_noticeExpireTick = GetTickCount64() + 7000;
         UpdateBorderWindow();
         InvalidateRect(hwnd, nullptr, FALSE);
@@ -2209,7 +2246,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         SetWindowDisplayAffinity(hwnd, WDA_NONE);
         ShowWindow(hwnd, SW_SHOW);
         UpdateTrayTooltip();
-        g_statusNotice = L"录制初始化失败";
+        g_statusNotice = TR(L"录制初始化失败", L"Capture Init Failed");
         g_noticeExpireTick = GetTickCount64() + 5000;
         UpdateBorderWindow();
         InvalidateRect(hwnd, nullptr, FALSE);
@@ -2298,6 +2335,8 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR lpCmdLine, int) {
     }
 
     LoadSettings();
+    if (lpCmdLine && std::wcsstr(lpCmdLine, L"--lang=en") != nullptr) g_isEnglish = true;
+    if (lpCmdLine && std::wcsstr(lpCmdLine, L"--lang=zh") != nullptr) g_isEnglish = false;
     g_hAppIcon = LoadIconW(hInstance, MAKEINTRESOURCEW(1));
 
     WNDCLASSEXW wcMain = {};
@@ -2336,7 +2375,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR lpCmdLine, int) {
     g_hwndMain = CreateWindowExW(
         WS_EX_TOPMOST | WS_EX_APPWINDOW,
         L"LiteSnapRec_Toolbar",
-        L"轻录屏",
+        TR(L"轻录屏", L"LiteSnapRec"),
         WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
         startX, startY, barW, barH,
         nullptr, nullptr, hInstance, nullptr);

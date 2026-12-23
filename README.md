@@ -1,68 +1,71 @@
-# 轻录屏 LiteSnapRec
+# LiteSnapRec (轻录屏)
 
 <p align="center">
-  <strong>极简 · 超低内存 (~0.68 MB) · 原生 Win32 + Media Foundation 硬件加速区域录屏工具</strong>
+  <strong>English</strong> &nbsp;|&nbsp; <a href="./README_CN.md">简体中文</a>
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/oopvo/LiteSnapRec?style=flat-square&color=ef4444&label=下载最新版" alt="Release"></a>
+  <strong>Ultra-Lightweight (~0.68 MB RAM) · Native Win32 + Media Foundation Hardware-Accelerated Region Screen Recorder</strong>
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/oopvo/LiteSnapRec?style=flat-square&color=ef4444&label=Download%20Latest" alt="Release"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0ea5e9?style=flat-square" alt="Platform">
   <img src="https://img.shields.io/badge/Memory-~0.68%20MB%20RAM-10b981?style=flat-square" alt="RAM">
+  <img src="https://img.shields.io/badge/Binary-~1.05%20MB%20Zero--Dep-38bdf8?style=flat-square" alt="Binary">
   <img src="https://img.shields.io/badge/License-MIT-64748b?style=flat-square" alt="License">
 </p>
 
 <p align="center">
-  <a href="./docs/LiteSnapRec-Promo.mp4">
-    <img src="./docs/promo-preview.gif" width="820" alt="轻录屏 LiteSnapRec 宣传演示">
-  </a>
-  <br>
-
+  <img src="./docs/promo-preview.gif" width="820" alt="LiteSnapRec Product Demo">
 </p>
 
 ---
 
-**轻录屏 (LiteSnapRec)** 是一款专为 Windows 10 / 11 打造的超轻量级桌面区域录屏软件。完全基于原生 C++17、Win32 API、GDI+、WASAPI 与 Windows Media Foundation H.264/AAC 硬件编码构建——**不依赖 Electron、不捆绑数十 MB 的 FFmpeg、零后台常驻服务**，单文件仅约 `1 MB`，待机物理内存占用低至 **`0.68 MB ~ 2 MB`**。
+**LiteSnapRec** is an ultra-minimal, near-zero-footprint region screen recorder built natively for **Windows 10 & Windows 11**. Written in pure **C++17** using **Win32 API, GDI+, WASAPI, and Windows Media Foundation (H.264 / AAC)** — **no Electron, no Chromium, no bundled 100 MB FFmpeg, and no background services**. It ships as a single `~1.05 MB` executable and idles at just **`~0.68 MB` working-set RAM**.
 
-## 核心亮点
+> **Global Language Support:** Automatically adapts to your Windows UI language (**English** globally, **简体中文** on Chinese systems), and lets you switch between English & Chinese anytime via right-click menu.
 
-- **极低系统占用**：纯 C++ 原生编译，待机工作集内存仅约 `0.68 MB`，录制时直接调用显卡硬件 H.264 编码器，老旧轻薄本也毫无卡顿。
-- **智能选区（窗口吸附 + 4x 像素放大镜）**：
-  - 鼠标悬停自动识别桌面窗口并高亮吸附，**单击即可精准锁定单个窗口**；
-  - 按住左键拖动即可自由框选任意区域，自带 **4 倍像素级放大镜与实时坐标尺寸提示**；
-  - 按 `空格键` 或 `F` 一键切换当前显示器全屏录制。
-- **纯净防遮挡录制**：选定区域外围显示点击穿透的状态边框，且悬浮控制条与边框均启用系统级 `WDA_EXCLUDEFROMCAPTURE` 防捕获隔离，**即使悬浮条移入录制区内也绝不会被录进视频**。
-- **系统内录 & 麦克风支持**：原生 WASAPI Loopback 音频采集 + AAC 160kbps 编码，一键切换 `音:系统` / `音:麦克` / `音:静音`。
-- **微信 / QQ 一键粘贴发送**：录制结束自动将生成的标准 `.mp4` 视频写入系统剪贴板，切到微信、QQ、飞书或文件夹直接按 **`Ctrl + V`** 即可发送。
-- **动态鼠标点击波纹**：支持开关鼠标光标录制，左键（暖金）与右键（青蓝）点击自带柔和抗锯齿扩散波纹，非常适合制作演示教程。
-- **托盘隐藏模式**：支持右键开启「录制时自动隐藏悬浮条到托盘」，按 `F9` 或单击托盘图标即可结束保存。
+## Key Features
 
-## 下载与安装
+- **Featherlight Native Footprint**: Single `~1 MB` standalone `.exe`, idling at `~0.68 MB – 2 MB` RAM with GPU-accelerated H.264 High Profile MP4 encoding.
+- **Smart Region Selection (Window Auto-Snap + 4× Pixel Loupe)**:
+  - Hover over any desktop window to highlight and **single-click to lock onto that window** instantly;
+  - Drag freely for custom regions with a real-time **4× pixel crosshair magnifier** and `X/Y` + `W×H` readout;
+  - Press `Space` or `F` during selection to capture the entire current monitor.
+- **Zero-Occlusion Clean Recording**: Click-through outer indicator border + system-level `WDA_EXCLUDEFROMCAPTURE` protection ensures **neither the floating toolbar nor the selection frame ever appears inside your recorded video**, even if dragged directly over the capture area.
+- **WASAPI System Loopback & Microphone Audio**: Record crisp internal system audio (`48 kHz` stereo AAC `160 kbps`) or microphone input with 1-click toggle (`Aud:Sys` / `Aud:Mic` / `Aud:Off`), no virtual audio cable required.
+- **Instant Clipboard Copy (`Ctrl + V` Anywhere)**: Automatically places the finished `.mp4` file onto your Windows clipboard so you can immediately press **`Ctrl + V`** into Slack, Discord, Teams, Telegram, WeChat, or File Explorer.
+- **Smooth Mouse Click Ripples**: Optional cursor capture with anti-aliased expanding click rings (warm gold for left-click, cyan for right-click) — ideal for product demos and tutorials.
+- **System Tray Stealth Mode**: Right-click the toolbar or tray icon to enable *"Auto-Hide Toolbar to Tray While Recording"*, high-bitrate crisp text mode, or custom output folders.
 
-前往 [**Releases 页面**](../../releases/latest) 下载：
+## Download & Installation
 
-1. **图形化安装包 (`LiteSnapRec-v2.0.0-Setup.exe`)**：一键安装并自动创建桌面与开始菜单快捷方式，支持在 Windows「已安装的应用」中随时干净卸载。
-2. **绿色免安装单文件版 (`LiteSnapRec-v2.0.0-Portable.zip` / `轻录屏.exe`)**：解压即用，单文件零依赖，适合放在桌面或 U 盘随身携带。
+Grab the latest release from the [**Releases Page**](../../releases/latest):
 
-## 快捷键一览
+1. **GUI Installer (`LiteSnapRec-v2.0.0-Setup.exe`)** *(Recommended)*: One-click setup with optional Desktop & Start Menu shortcuts and clean Windows *Installed Apps* uninstallation.
+2. **Portable Edition (`LiteSnapRec-v2.0.0-Portable.zip` / `LiteSnapRec.exe`)**: Zero-dependency single binary — unzip and run anywhere, even from a USB drive.
 
-| 快捷键 | 功能 |
+## Keyboard Shortcuts
+
+| Shortcut | Action |
 | :--- | :--- |
-| **`F8`** | 框选 / 重新选择录屏区域 |
-| **`F9`** | 开始录制 / 结束并保存 `.mp4` |
-| **`F10`** | 暂停 / 继续当前录制 |
-| **选区中 `单击`** | 直接选中鼠标指向的高亮窗口 |
-| **选区中 `空格` / `F`** | 快速选中当前整个屏幕 |
-| **悬浮条 `右键`** | 打开高级菜单（复制视频、更改目录、超清码率、自动隐藏悬浮条等） |
+| **`F8`** | Select / Reselect screen capture region |
+| **`F9`** | Start recording / Stop & save `.mp4` |
+| **`F10`** | Pause / Resume active recording |
+| **`Single-Click` (in selector)** | Snap directly to the highlighted window under cursor |
+| **`Space` / `F` (in selector)** | Capture full current monitor |
+| **`Right-Click` (on toolbar / tray)** | Context menu (Copy latest MP4, Change folder, High-bitrate mode, Auto-hide, Language switch) |
 
-## 从源码编译
+## Build from Source
 
-环境要求：Windows 10/11 + MinGW-w64 (`g++` C++17, `windres`)。
+Requirements: Windows 10/11 + MinGW-w64 (`g++` with C++17, `windres`).
 
 ```bat
-:: 编译主程序与安装包
+:: Build both main executable and GUI Setup installer
 build.bat
 ```
 
-## 开源协议
+## License
 
-本项目基于 [MIT License](./LICENSE) 开源（宣传视频音频授权说明见 [docs/VIDEO-CREDITS.md](./docs/VIDEO-CREDITS.md)）。
+Released under the [MIT License](./LICENSE) (promo video audio credits in [docs/VIDEO-CREDITS.md](./docs/VIDEO-CREDITS.md)).

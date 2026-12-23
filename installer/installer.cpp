@@ -39,9 +39,14 @@ static bool      g_isUninstaller = false;
 static bool      g_optDesktopShortcut = true;
 static bool      g_optLaunchNow = true;
 static bool      g_installedDone = false;
+static bool      g_isEnglish = false;
 static int       g_hoverZone = 0; // 1=primary btn, 2=close, 3=chkDesktop, 4=chkLaunch
 static std::wstring g_installDir;
-static std::wstring g_statusMsg = L"极简 · 超低内存 · 区域框选 · 系统内录 · 微信一键粘贴";
+static std::wstring g_statusMsg;
+
+static inline const wchar_t* TR(const wchar_t* zh, const wchar_t* en) {
+    return g_isEnglish ? en : zh;
+}
 
 static UINT GetDpiCompat(HWND hwnd) {
     typedef UINT(WINAPI* Fn)(HWND);
@@ -134,7 +139,7 @@ static void WriteUninstallRegistry(const std::wstring& installDir, const std::ws
         };
 
         std::wstring uninstCmd = L"\"" + uninstExe + L"\" --uninstall";
-        setStr(L"DisplayName", L"轻录屏 LiteSnapRec");
+        setStr(L"DisplayName", TR(L"轻录屏 LiteSnapRec", L"LiteSnapRec"));
         setStr(L"DisplayVersion", L"2.0.0");
         setStr(L"Publisher", L"oopvo (LiteSnapRec Open Source)");
         setStr(L"DisplayIcon", mainExe);
@@ -157,7 +162,7 @@ static bool PerformInstall(bool createDesktopLnk, bool launchAfter) {
     g_installDir = progDir + L"\\LiteSnapRec";
     CreateDirectoryW(g_installDir.c_str(), nullptr);
 
-    std::wstring mainExe   = g_installDir + L"\\轻录屏.exe";
+    std::wstring mainExe   = g_installDir + L"\\LiteSnapRec.exe";
     std::wstring uninstExe = g_installDir + L"\\Uninstall.exe";
 
     if (!ExtractPayloadExe(mainExe)) return false;
@@ -166,21 +171,22 @@ static bool PerformInstall(bool createDesktopLnk, bool launchAfter) {
     GetModuleFileNameW(nullptr, selfPath, MAX_PATH);
     CopyFileW(selfPath, uninstExe.c_str(), FALSE);
 
+    const wchar_t* lnkDesc = TR(L"轻录屏 LiteSnapRec - 极简超轻量区域录屏工具",
+                                L"LiteSnapRec - Ultra-Lightweight Native Region Screen Recorder");
+
     // Start Menu shortcut
     std::wstring startPrograms = GetKnownDir(FOLDERID_Programs);
     if (!startPrograms.empty()) {
-        CreateShellShortcut(mainExe, startPrograms + L"\\轻录屏.lnk", g_installDir,
-                            L"轻录屏 LiteSnapRec - 极简超轻量区域录屏工具");
+        std::wstring smName = g_isEnglish ? L"\\LiteSnapRec.lnk" : L"\\轻录屏 LiteSnapRec.lnk";
+        CreateShellShortcut(mainExe, startPrograms + smName, g_installDir, lnkDesc);
     }
 
     // Desktop shortcut
     if (createDesktopLnk) {
         std::wstring desktop = GetKnownDir(FOLDERID_Desktop);
         if (!desktop.empty()) {
-            // Remove older standalone exe if user only wants clean shortcut? No, if standalone 轻录屏.exe exists on Desktop, keep or create 轻录屏.lnk:
-            // Note: Windows allows 轻录屏.exe and 轻录屏.lnk or we can update shortcut cleanly!
-            CreateShellShortcut(mainExe, desktop + L"\\轻录屏 LiteSnapRec.lnk", g_installDir,
-                                L"轻录屏 LiteSnapRec - 极简超轻量区域录屏工具");
+            std::wstring dtName = g_isEnglish ? L"\\LiteSnapRec.lnk" : L"\\轻录屏 LiteSnapRec.lnk";
+            CreateShellShortcut(mainExe, desktop + dtName, g_installDir, lnkDesc);
         }
     }
 
@@ -197,15 +203,18 @@ static void PerformUninstall() {
 
     std::wstring localApp = GetKnownDir(FOLDERID_LocalAppData);
     std::wstring instDir = localApp + L"\\Programs\\LiteSnapRec";
-    std::wstring mainExe = instDir + L"\\轻录屏.exe";
-    DeleteFileW(mainExe.c_str());
+    DeleteFileW((instDir + L"\\LiteSnapRec.exe").c_str());
+    DeleteFileW((instDir + L"\\轻录屏.exe").c_str());
 
     std::wstring startPrograms = GetKnownDir(FOLDERID_Programs);
     if (!startPrograms.empty()) {
+        DeleteFileW((startPrograms + L"\\LiteSnapRec.lnk").c_str());
+        DeleteFileW((startPrograms + L"\\轻录屏 LiteSnapRec.lnk").c_str());
         DeleteFileW((startPrograms + L"\\轻录屏.lnk").c_str());
     }
     std::wstring desktop = GetKnownDir(FOLDERID_Desktop);
     if (!desktop.empty()) {
+        DeleteFileW((desktop + L"\\LiteSnapRec.lnk").c_str());
         DeleteFileW((desktop + L"\\轻录屏 LiteSnapRec.lnk").c_str());
         DeleteFileW((desktop + L"\\轻录屏.lnk").c_str());
     }
@@ -295,14 +304,16 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             } else if (g_isUninstaller) {
                 PerformUninstall();
                 g_installedDone = true;
-                g_statusMsg = L"✓ 已成功卸载 轻录屏 LiteSnapRec";
+                g_statusMsg = TR(L"✓ 已成功卸载 轻录屏 LiteSnapRec", L"✓ LiteSnapRec has been uninstalled");
                 InvalidateRect(hwnd, nullptr, FALSE);
             } else {
                 if (PerformInstall(g_optDesktopShortcut, g_optLaunchNow)) {
                     g_installedDone = true;
-                    g_statusMsg = L"✓ 安装成功！随时按 F8 框选区域、F9 开始/结束录屏";
+                    g_statusMsg = TR(L"✓ 安装成功！随时按 F8 框选区域、F9 开始/结束录屏",
+                                     L"✓ Installed! Press F8 to select region, F9 to record/stop");
                 } else {
-                    g_statusMsg = L"安装失败，请先关闭正在运行的 轻录屏 后重试";
+                    g_statusMsg = TR(L"安装失败，请先关闭正在运行的 轻录屏 后重试",
+                                     L"Install failed. Please close running LiteSnapRec and retry");
                 }
                 InvalidateRect(hwnd, nullptr, FALSE);
             }
@@ -360,7 +371,9 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         HGDIOBJ oldF = SelectObject(memDC, fTitle);
         SetTextColor(memDC, RGB(248, 250, 252));
         RECT rTitle = {Scale(92, dpi), Scale(30, dpi), cw - Scale(48, dpi), Scale(58, dpi)};
-        DrawTextW(memDC, g_isUninstaller ? L"卸载 轻录屏 LiteSnapRec" : L"轻录屏 LiteSnapRec v2.0",
+        DrawTextW(memDC,
+                  g_isUninstaller ? TR(L"卸载 轻录屏 LiteSnapRec", L"Uninstall LiteSnapRec")
+                                  : TR(L"轻录屏 LiteSnapRec v2.0", L"LiteSnapRec v2.0 Setup"),
                   -1, &rTitle, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 
         SelectObject(memDC, fSub);
@@ -406,12 +419,14 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 DrawTextW(memDC, text, -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
             };
 
-            drawChk(rcChk1, g_optDesktopShortcut, L"在桌面和开始菜单创建快捷方式");
-            drawChk(rcChk2, g_optLaunchNow, L"安装完成后立即启动 轻录屏");
+            drawChk(rcChk1, g_optDesktopShortcut,
+                    TR(L"在桌面和开始菜单创建快捷方式", L"Create Desktop and Start Menu shortcuts"));
+            drawChk(rcChk2, g_optLaunchNow,
+                    TR(L"安装完成后立即启动 轻录屏", L"Launch LiteSnapRec immediately"));
         } else if (g_installedDone && !g_isUninstaller) {
             RECT rPath = {Scale(36, dpi), Scale(132, dpi), cw - Scale(36, dpi), Scale(176, dpi)};
             SetTextColor(memDC, RGB(148, 163, 184));
-            std::wstring info = L"安装位置: " + g_installDir;
+            std::wstring info = std::wstring(TR(L"安装位置: ", L"Location: ")) + g_installDir;
             DrawTextW(memDC, info.c_str(), -1, &rPath, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_PATH_ELLIPSIS);
         }
 
@@ -428,9 +443,9 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
 
         SelectObject(memDC, fBtn);
         SetTextColor(memDC, RGB(255, 255, 255));
-        const wchar_t* btnText = g_installedDone ? L"完成"
-                               : g_isUninstaller ? L"确认卸载"
-                                                 : L"一键快速安装";
+        const wchar_t* btnText = g_installedDone ? TR(L"完成", L"Finish")
+                               : g_isUninstaller ? TR(L"确认卸载", L"Uninstall")
+                                                 : TR(L"一键快速安装", L"One-Click Install");
         DrawTextW(memDC, btnText, -1, &rcBtn, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
         SelectObject(memDC, oldF);
@@ -458,12 +473,20 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR lpCmdLine, int) {
     g_hInst = hInstance;
     HRESULT hrCo = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
+    g_isEnglish = (PRIMARYLANGID(GetUserDefaultUILanguage()) != LANG_CHINESE);
+    if (lpCmdLine && std::wcsstr(lpCmdLine, L"--lang=en") != nullptr) g_isEnglish = true;
+    if (lpCmdLine && std::wcsstr(lpCmdLine, L"--lang=zh") != nullptr) g_isEnglish = false;
+
+    g_statusMsg = TR(L"极简 · 超低内存 · 区域框选 · 系统内录 · 微信一键粘贴",
+                     L"~0.68 MB RAM · Window Snap · System Audio · Instant Clipboard");
+
     wchar_t selfName[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, selfName, MAX_PATH);
     if ((lpCmdLine && std::wcsstr(lpCmdLine, L"--uninstall") != nullptr) ||
         std::wcsstr(selfName, L"Uninstall") != nullptr) {
         g_isUninstaller = true;
-        g_statusMsg = L"将移除程序文件、桌面与开始菜单快捷方式";
+        g_statusMsg = TR(L"将移除程序文件、桌面与开始菜单快捷方式",
+                         L"Removes application files and shortcuts cleanly");
     }
 
     if (lpCmdLine && std::wcsstr(lpCmdLine, L"--silent") != nullptr) {
@@ -495,7 +518,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR lpCmdLine, int) {
     int y = (GetSystemMetrics(SM_CYSCREEN) - h) / 2;
 
     HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, L"LiteSnapRec_SetupWnd",
-                                L"轻录屏 LiteSnapRec 安装程序",
+                                TR(L"轻录屏 LiteSnapRec 安装程序", L"LiteSnapRec Setup"),
                                 WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
                                 x, y, w, h, nullptr, nullptr, hInstance, nullptr);
     ShowWindow(hwnd, SW_SHOW);
