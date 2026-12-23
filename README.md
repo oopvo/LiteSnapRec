@@ -6,7 +6,6 @@
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/oopvo/LiteSnapRec?style=flat-square&color=ef4444&label=下载最新版" alt="Release"></a>
-  <a href="./docs/LiteSnapRec-Promo.mp4"><img src="https://img.shields.io/badge/宣传视频-1080p%20有声完整版-38bdf8?style=flat-square" alt="Promo Video"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0ea5e9?style=flat-square" alt="Platform">
   <img src="https://img.shields.io/badge/Memory-~0.68%20MB%20RAM-10b981?style=flat-square" alt="RAM">
   <img src="https://img.shields.io/badge/License-MIT-64748b?style=flat-square" alt="License">
@@ -14,10 +13,10 @@
 
 <p align="center">
   <a href="./docs/LiteSnapRec-Promo.mp4">
-    <img src="./docs/promo-preview.gif" width="820" alt="轻录屏 LiteSnapRec 宣传片预览（点击观看 1080p 有声完整版）">
+    <img src="./docs/promo-preview.gif" width="820" alt="轻录屏 LiteSnapRec 宣传演示">
   </a>
   <br>
-  <sub>🎬 <strong><a href="./docs/LiteSnapRec-Promo.mp4">点击在线播放 1080p 有声宣传片</a></strong> &nbsp;|&nbsp; <a href="../../releases/download/v2.0.0/LiteSnapRec-Promo.mp4">直接下载 MP4 原片</a></sub>
+  <sub>🎬 <a href="./docs/LiteSnapRec-Promo.mp4">点击在线观看 1080p 有声宣传片</a></sub>
 </p>
 
 ---
