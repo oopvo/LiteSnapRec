@@ -888,7 +888,7 @@ static void RecordWorker(RECT capRect, int fps, int audioMode, bool highQuality,
     BITMAPINFO bmi = {};
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     bmi.bmiHeader.biWidth = width;
-    bmi.bmiHeader.biHeight = height; // Bottom-up DIB matching positive stride RGB32
+    bmi.bmiHeader.biHeight = -height; // Negative height = top-down DIB matching positive MF_MT_DEFAULT_STRIDE
     bmi.bmiHeader.biPlanes = 1;
     bmi.bmiHeader.biBitCount = 32;
     bmi.bmiHeader.biCompression = BI_RGB;
@@ -951,13 +951,32 @@ static void RecordWorker(RECT capRect, int fps, int audioMode, bool highQuality,
             GdiFlush();
 
             IMFMediaBuffer* pBuffer = nullptr;
-            if (SUCCEEDED(MFCreateMemoryBuffer(cbFrame, &pBuffer))) {
-                BYTE* pDst = nullptr;
-                if (SUCCEEDED(pBuffer->Lock(&pDst, nullptr, nullptr))) {
-                    std::memcpy(pDst, pDibBits, cbFrame);
-                    pBuffer->Unlock();
+            HRESULT hrBuf = MFCreate2DMediaBuffer(static_cast<DWORD>(width), static_cast<DWORD>(height),
+                                                  MFVideoFormat_RGB32.Data1, FALSE, &pBuffer);
+            if (SUCCEEDED(hrBuf) && pBuffer) {
+                IMF2DBuffer* p2D = nullptr;
+                bool copied = false;
+                if (SUCCEEDED(pBuffer->QueryInterface(IID_PPV_ARGS(&p2D))) && p2D) {
+                    BYTE* pScanline0 = nullptr;
+                    LONG lPitch = 0;
+                    if (SUCCEEDED(p2D->Lock2D(&pScanline0, &lPitch))) {
+                        MFCopyImage(pScanline0, lPitch, static_cast<const BYTE*>(pDibBits),
+                                    width * 4, static_cast<DWORD>(width * 4), static_cast<DWORD>(height));
+                        p2D->Unlock2D();
+                        copied = true;
+                    }
+                    SafeRelease(&p2D);
+                }
+                if (!copied) {
+                    BYTE* pDst = nullptr;
+                    if (SUCCEEDED(pBuffer->Lock(&pDst, nullptr, nullptr))) {
+                        std::memcpy(pDst, pDibBits, cbFrame);
+                        pBuffer->Unlock();
+                        copied = true;
+                    }
+                }
+                if (copied) {
                     pBuffer->SetCurrentLength(cbFrame);
-
                     IMFSample* pSample = nullptr;
                     if (SUCCEEDED(MFCreateSample(&pSample))) {
                         pSample->AddBuffer(pBuffer);

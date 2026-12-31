@@ -43,8 +43,8 @@
 
 Grab the latest release from the [**Releases Page**](../../releases/latest):
 
-1. **GUI Installer (`LiteSnapRec-v2.0.0-Setup.exe`)** *(Recommended)*: One-click setup with optional Desktop & Start Menu shortcuts and clean Windows *Installed Apps* uninstallation.
-2. **Portable Edition (`LiteSnapRec-v2.0.0-Portable.zip` / `LiteSnapRec.exe`)**: Zero-dependency single binary — unzip and run anywhere, even from a USB drive.
+1. **GUI Installer (`LiteSnapRec-v2.0.1-Setup.exe`)** *(Recommended)*: One-click setup with optional Desktop & Start Menu shortcuts and clean Windows *Installed Apps* uninstallation.
+2. **Portable Edition (`LiteSnapRec-v2.0.1-Portable.zip` / `LiteSnapRec.exe`)**: Zero-dependency single binary — unzip and run anywhere, even from a USB drive.
 
 ## Keyboard Shortcuts
 

@@ -140,7 +140,7 @@ static void WriteUninstallRegistry(const std::wstring& installDir, const std::ws
 
         std::wstring uninstCmd = L"\"" + uninstExe + L"\" --uninstall";
         setStr(L"DisplayName", TR(L"轻录屏 LiteSnapRec", L"LiteSnapRec"));
-        setStr(L"DisplayVersion", L"2.0.0");
+        setStr(L"DisplayVersion", L"2.0.1");
         setStr(L"Publisher", L"oopvo (LiteSnapRec Open Source)");
         setStr(L"DisplayIcon", mainExe);
         setStr(L"InstallLocation", installDir);
@@ -373,7 +373,7 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         RECT rTitle = {Scale(92, dpi), Scale(30, dpi), cw - Scale(48, dpi), Scale(58, dpi)};
         DrawTextW(memDC,
                   g_isUninstaller ? TR(L"卸载 轻录屏 LiteSnapRec", L"Uninstall LiteSnapRec")
-                                  : TR(L"轻录屏 LiteSnapRec v2.0", L"LiteSnapRec v2.0 Setup"),
+                                  : TR(L"轻录屏 LiteSnapRec v2.0.1", L"LiteSnapRec v2.0.1 Setup"),
                   -1, &rTitle, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 
         SelectObject(memDC, fSub);
